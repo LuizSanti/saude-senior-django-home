@@ -1,0 +1,250 @@
+{% extends "home_paciente/base.html" %}
+
+{% block content %}
+<main class="inicio">
+  <header class="inicio-topo">
+    <div class="inicio-avatar" aria-hidden="true">{{ iniciais }}</div>
+    <div class="inicio-saudacao">
+      <p class="inicio-bemvindo">Bem vindo</p>
+      <h1 class="inicio-nome">{{ nome_exibicao }}</h1>
+    </div>
+    <button type="button" class="inicio-sino" aria-label="Notificações">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+      </svg>
+      {% if tem_notificacao %}
+        <span class="inicio-sino-ponto" aria-hidden="true"></span>
+      {% endif %}
+    </button>
+  </header>
+
+  {% if not modo_tela %}
+    <a href="{% url 'home_paciente:buscar' %}" class="inicio-busca">
+      <svg class="inicio-busca-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <span class="inicio-busca-texto">Procurar clínica ou especialidade</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="12" rx="3" />
+        <path d="M5 10v2a7 7 0 0 0 14 0v-2" />
+        <line x1="12" y1="19" x2="12" y2="22" />
+      </svg>
+    </a>
+
+    <section class="inicio-atalhos" aria-label="Atalhos">
+      <a href="{% url 'home_paciente:marcar_consulta' %}" class="inicio-atalho">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+          <rect x="9" y="3" width="6" height="4" rx="1" />
+          <circle cx="15" cy="15" r="3" />
+          <path d="M15 13.5V15l1 1" />
+        </svg>
+        <span>Marcar<br />Consulta</span>
+      </a>
+
+      <a href="{% url 'home_paciente:marcar_exame' %}" class="inicio-atalho">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9.5z" />
+          <path d="M12 11v6M9 14h6" />
+        </svg>
+        <span>Marcar<br />Exame</span>
+      </a>
+    </section>
+
+    <a href="{% url 'home_paciente:triagem_ia' %}" class="inicio-triagem">
+      <h2>Triagem com IA</h2>
+      <p>Descreva seus sintomas para a triagem inicial</p>
+    </a>
+
+    <section class="inicio-proxima" aria-labelledby="titulo-proxima">
+      <h2 id="titulo-proxima" class="inicio-proxima-titulo">Sua Próxima consulta</h2>
+
+      {% if erro_consulta %}
+        <div class="inicio-vazio inicio-consulta-erro" role="alert">
+          <p>{{ erro_consulta }}</p>
+          <a href="{% url 'home_paciente:consultas' %}">Ver consultas</a>
+        </div>
+      {% elif proxima_consulta %}
+        <article class="inicio-consulta">
+          <span class="inicio-consulta-status">CONFIRMADA</span>
+          <div class="inicio-consulta-data">
+            <span class="inicio-consulta-mes">{{ proxima_consulta.mes }}</span>
+            <span class="inicio-consulta-dia">{{ proxima_consulta.dia }}</span>
+          </div>
+          <div class="inicio-consulta-info">
+            <h3 class="inicio-consulta-medico">{{ proxima_consulta.medico_nome }}</h3>
+            <p class="inicio-consulta-especialidade">{{ proxima_consulta.especialidade_nome }}</p>
+            <p class="inicio-consulta-hora">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+              {{ proxima_consulta.hora }}
+            </p>
+            <p class="inicio-consulta-local">
+              {{ proxima_consulta.clinica_nome }}<br />
+              {{ proxima_consulta.clinica_endereco }}
+            </p>
+          </div>
+        </article>
+      {% else %}
+        <p class="inicio-vazio">Você ainda não tem consultas marcadas.</p>
+      {% endif %}
+    </section>
+
+  {% elif modo_tela == "buscar" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Buscar Clínica ou Especialidade</h2>
+      </div>
+      <form method="get" class="form-busca">
+        <input type="text" name="q" value="{{ termo_busca }}" placeholder="Digite o nome da clínica ou especialidade..." />
+        <button type="submit">Buscar</button>
+      </form>
+      <h3>Especialidades ({{ especialidades_encontradas|length }})</h3>
+      <ul class="lista-cards">
+        {% for esp in especialidades_encontradas %}
+          <li><strong>{{ esp.nome }}</strong>{% if esp.descricao %} — {{ esp.descricao }}{% endif %}</li>
+        {% empty %}
+          <li>Nenhuma especialidade encontrada.</li>
+        {% endfor %}
+      </ul>
+      <h3>Clínicas ({{ clinicas_encontradas|length }})</h3>
+      <ul class="lista-cards">
+        {% for cli in clinicas_encontradas %}
+          <li><strong>{{ cli.nome }}</strong><br /><small>{{ cli.endereco_formatado }}</small></li>
+        {% empty %}
+          <li>Nenhuma clínica encontrada.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif modo_tela == "marcar_consulta" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Marcar Consulta — Especialidades Disponíveis</h2>
+      </div>
+      <ul class="lista-cards">
+        {% for esp in especialidades_encontradas %}
+          <li><strong>{{ esp.nome }}</strong><br /><small>{{ esp.descricao|default:"Atendimento ambulatorial" }}</small></li>
+        {% empty %}
+          <li>Nenhuma especialidade cadastrada.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif modo_tela == "marcar_exame" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Marcar Exame — Unidades de Atendimento</h2>
+      </div>
+      <ul class="lista-cards">
+        {% for cli in clinicas_encontradas %}
+          <li><strong>{{ cli.nome }}</strong><br /><small>{{ cli.endereco_formatado }}</small></li>
+        {% empty %}
+          <li>Nenhuma unidade cadastrada.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif modo_tela == "triagem_ia" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Triagem com IA</h2>
+      </div>
+      <form method="post" class="form-triagem">
+        {% csrf_token %}
+        <textarea name="sintomas" rows="4" placeholder="Descreva o que você está sentindo...">{{ sintomas }}</textarea>
+        <button type="submit">Analisar sintomas</button>
+      </form>
+      {% if orientacao_triagem %}
+        <div class="box-resultado">{{ orientacao_triagem }}</div>
+      {% endif %}
+    </section>
+
+  {% elif modo_tela == "consultas" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Minhas Consultas</h2>
+      </div>
+      <ul class="lista-cards">
+        {% for ag in agendamentos %}
+          <li>
+            <strong>{{ ag.disponibilidade.especialidade.nome }}</strong> ({{ ag.status }})<br />
+            Profissional: {{ ag.disponibilidade.profissional.usuario.nome }}<br />
+            Data: {{ ag.disponibilidade.data|date:"d/m/Y" }} às {{ ag.disponibilidade.hora_inicio|time:"H:i" }}<br />
+            Unidade: {{ ag.disponibilidade.clinica.nome }}
+          </li>
+        {% empty %}
+          <li>Nenhum agendamento encontrado.</li>
+        {% endfor %}
+      </ul>
+    </section>
+
+  {% elif modo_tela == "perfil" %}
+    <section class="painel-secundario">
+      <div class="painel-cabecalho">
+        <a href="{% url 'home_paciente:inicio' %}" class="btn-voltar">← Voltar para Início</a>
+        <h2>Perfil do Paciente</h2>
+      </div>
+      {% if paciente %}
+        <ul class="lista-cards">
+          <li><strong>Nome:</strong> {{ paciente.usuario.nome }}</li>
+          <li><strong>E-mail:</strong> {{ paciente.usuario.email }}</li>
+          <li><strong>CPF:</strong> {{ paciente.cpf }}</li>
+          <li><strong>Data de Nascimento:</strong> {{ paciente.data_nascimento|date:"d/m/Y" }}</li>
+        </ul>
+      {% else %}
+        <p>Paciente não encontrado.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <nav class="barra-navegacao" aria-label="Menu principal">
+    <ul class="barra-navegacao-lista">
+      <li class="barra-navegacao-linha">
+        <a href="{% url 'home_paciente:inicio' %}"
+           class="barra-navegacao-item {% if item_ativo == 'inicio' %}barra-navegacao-item-ativo{% endif %}"
+           {% if item_ativo == 'inicio' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 11l9-8 9 8" />
+            <path d="M5 10v10h14V10" />
+            <path d="M10 20v-6h4v6" />
+          </svg>
+          <span>Início</span>
+        </a>
+      </li>
+      <li class="barra-navegacao-linha">
+        <a href="{% url 'home_paciente:consultas' %}"
+           class="barra-navegacao-item {% if item_ativo == 'consultas' %}barra-navegacao-item-ativo{% endif %}"
+           {% if item_ativo == 'consultas' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+          <span>Consultas</span>
+        </a>
+      </li>
+      <li class="barra-navegacao-linha">
+        <a href="{% url 'home_paciente:perfil' %}"
+           class="barra-navegacao-item {% if item_ativo == 'perfil' %}barra-navegacao-item-ativo{% endif %}"
+           {% if item_ativo == 'perfil' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="10" r="3" />
+            <path d="M6.5 18.5c1.5-2.5 3.5-3.5 5.5-3.5s4 1 5.5 3.5" />
+          </svg>
+          <span>Perfil</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</main>
+{% endblock %}
